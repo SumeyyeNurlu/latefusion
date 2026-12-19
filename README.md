@@ -11,11 +11,11 @@ hangi kaynağın ne kadar katkı verdiği açıklanır (**XAI**, modalite düzey
 
 | Dosya | Ne yapıyor | Durum |
 |---|---|---|
-| `deneme1.ipynb` | CrisisMMD görüntü modeli (ResNet18). Veri keşfi + eğitim + dev/test değerlendirmesi, olasılıkları `outputs/` klasörüne kaydeder | ✅ çalışıyor |
+| `deneme1.ipynb` | İlk deneme (eski bölünme): CrisisMMD görüntü modeli (ResNet18). Veri keşfi + eğitim + dev/test değerlendirmesi, olasılıkları `outputs/` klasörüne kaydeder | ✅ çalışıyor |
 | `01_crisismmd_metin.ipynb` | CrisisMMD metin modeli (DistilBERT), olasılıkları `outputs/` klasörüne kaydeder | ✅ çalışıyor |
-| `01b_crisismmd_gorsel.ipynb` | `deneme1` içindeki görüntü modelinin temiz hali olacak | ⏳ boş |
+| `01b_crisismmd_gorsel.ipynb` | Kullanılmıyor; görüntü modelleri artık `deneyler/` ile eğitiliyor | – |
 | `02_aider_iha.ipynb` | AIDER görüntü modeli (ResNet18) | ✅ çalışıyor |
-| `03_fusion.ipynb` | Metin + görüntü olasılıklarını birleştirme (ortalama, ağırlıklı, çarpım, lojistik regresyon, örneğe göre uyarlanır ağırlık) + çelişki analizi + kalibrasyon | ✅ çalışıyor |
+| `03_fusion.ipynb` | Metin + görüntü olasılıklarını birleştirme (ortalama, ağırlıklı, çarpım, lojistik regresyon, örneğe göre uyarlamalı ağırlık) + çelişki analizi + kalibrasyon | ✅ çalışıyor |
 | `04_aciklanabilirlik.ipynb` | Her füzyon kararında metin ve görüntünün katkısı (modalite düzeyinde Shapley), örnek açıklamalar | ✅ çalışıyor |
 | `05_mvsa.ipynb` | MVSA-Single: metin + görüntü modeli, füzyon, çelişki analizi, Shapley ve açıklamanın insan etiketiyle sadakat testi (hepsi tek notebook'ta) | ✅ çalışıyor |
 | `06_veri_butunlugu.ipynb` | Veri sızıntısı analizi: eğitim ile test arasında kopya/çok benzer görsel ve metinler, grup tabanlı bölünmenin doğrulanması | ✅ çalışıyor |
@@ -25,15 +25,15 @@ hangi kaynağın ne kadar katkı verdiği açıklanır (**XAI**, modalite düzey
 | `arayuz/` | Karar destek arayüzü: test örneklerini gezme ve yeni metin/görüntü için canlı tahmin + açıklama (`sunucu.py`, `sayfa.html`, `modelleri_hazirla.py`) | ✅ çalışıyor |
 | `bolunmeler/` | Sabit eğitim/dev/test bölünmeleri ve kopya işaretleri (CSV); herkes aynı bölünmeyi kullanır | |
 
-> **Not:** `01`–`05` notebook'ları ilk denemelerdir ve eski (rastgele, sızıntılı) bölünmeyi kullanır. Güncel sonuçlar
+> **Not:** `deneme1` ve `01`–`05` notebook'ları ilk denemelerdir ve eski (rastgele, sızıntılı) bölünmeyi kullanır. Güncel sonuçlar
 > `deneyler/` ile üretilir; füzyon (`deneyler/fuzyon_analizi.py`) ve açıklama (`deneyler/aciklama_analizi.py`) yeni modellerle yeniden yapıldı.
 
 ## Kurulum
 
 ### 1. Repoyu indir
 ```bash
-git clone https://github.com/SumeyyeNurlu/latefusionDeneme1.git
-cd latefusionDeneme1
+git clone https://github.com/SumeyyeNurlu/latefusion.git
+cd latefusion
 ```
 
 ### 2. Python ortamı
@@ -49,7 +49,7 @@ VS Code'da notebook açınca sağ üstten kernel olarak `.venv` seçin.
 Veriler büyük olduğu için git'e eklenmiyor (`.gitignore`). Proje klasörüne şu yapıda koyun:
 
 ```
-latefusionDeneme1/
+latefusion/
 ├── data_image/                  # CrisisMMD görselleri (~1.8 GB, 18.082 dosya)
 │   ├── california_wildfires/
 │   ├── hurricane_harvey/
@@ -82,6 +82,27 @@ Her şeyin doğru yerde olduğunu kontrol etmek için: `deneme1.ipynb` dosyasın
 
 ## Çalıştırma sırası
 
+Raporun (Bölüm 4) bütün sonuçları aşağıdaki komutlarla, bu sırayla üretilir. Yarıda kalan eğitimler kaldığı yerden devam eder; sonuçlar `outputs/deneyler/` klasörüne yazılır.
+
+| Sıra | Dosya / komut | İşlevi |
+|---|---|---|
+| 1 | `06_veri_butunlugu.ipynb` | Kopya analizi ve grup tabanlı bölünmelerin oluşturulması (`bolunmeler/`) |
+| 2 | `python -m deneyler.calistir hizli` | Donuk görüntü modelleri (3 kodlayıcı × 4 veri seti), sınıf ağırlığı ablasyonu ve MVSA-Single metin modelleri |
+| 3 | `python -m deneyler.calistir crisismmd_metin` | CrisisMMD metin modelleri (DistilBERT, BERTweet), 5 tohum |
+| 4 | `python -m deneyler.calistir erken` | CLIP metin özellikleri ve erken füzyon modelleri |
+| 5 | `python -m deneyler.fuzyon_analizi` | Geç füzyon yöntemleri, anlamlılık ve tamamlayıcılık analizi |
+| 6 | `python -m deneyler.erken_karsilastirma` | Erken ve geç füzyonun karşılaştırılması |
+| 7 | `python -m deneyler.aciklama_analizi` | Kaynak katkısı, sadakat testi ve tutarlılık kontrolleri |
+| 8 | `python -m arayuz.modelleri_hazirla` | Arayüzün canlı tahmin modellerinin eğitilip kaydedilmesi |
+| 9 | `python -m arayuz.sunucu` | Karar destek arayüzü (http://127.0.0.1:8765) |
+| 10 | `python -m arayuz.testler_performans_guvenlik` | Arayüzün performans ve güvenlik testleri (sunucu açıkken) |
+
+İki eğitimi aynı anda çalıştırmayın: ikisi de GPU'yu (MPS) kullanır, yavaşlar ve sayısal kararsızlığa (NaN) yol açabilir.
+
+### İlk denemeler (eski bölünme, yalnızca tarihçe için)
+
+Projenin ilk aşamasındaki notebook'lar eski rastgele bölünmeyi kullanır; güncel sonuçlar için gerekli değildir:
+
 1. `deneme1.ipynb` → görüntü modeli (Apple M çipte 3 epoch ≈ 7 dk)
 2. `01_crisismmd_metin.ipynb` → metin modeli (3 epoch ≈ 16 dk; ilk çalıştırmada DistilBERT ~260 MB iner)
 3. `02_aider_iha.ipynb` → AIDER modeli
@@ -89,9 +110,7 @@ Her şeyin doğru yerde olduğunu kontrol etmek için: `deneme1.ipynb` dosyasın
 5. `04_aciklanabilirlik.ipynb` → kaynak katkıları (eğitim yok, birkaç saniye)
 6. `05_mvsa.ipynb` → MVSA-Single'da bütün hat (metin modeli 3 epoch ≈ 4 dk, görüntü özellikleri ≈ 30 sn; diğerlerinden bağımsız)
 
-İki eğitimi aynı anda çalıştırmayın: ikisi de GPU'yu (MPS) kullanır, yavaşlar ve sayısal kararsızlığa (NaN) yol açabilir.
-
-### Güncel deneyler (çok tohumlu)
+### Deney betiğinin ayrıntıları
 
 ```bash
 .venv/bin/python -m deneyler.calistir liste                  # bütün deneyler ve durumları
@@ -142,13 +161,13 @@ CrisisMMD → DistilBERT + CLIP, MVSA → BERTweet + CLIP.
 | **Basit ortalama** | **0.833 ± 0.008** | **0.890 ± 0.004** | **0.686 ± 0.019** | **0.766 ± 0.009** |
 | Ağırlıklı ortalama (w dev'de) | 0.833 ± 0.021 | 0.883 ± 0.009 | 0.686 ± 0.019 | 0.766 ± 0.009 |
 | Çarpım | 0.851 ± 0.013 | 0.896 ± 0.003 | 0.689 ± 0.024 | 0.765 ± 0.012 |
-| Uyarlanır ağırlık (entropi) | 0.828 ± 0.025 | 0.882 ± 0.014 | 0.684 ± 0.018 | 0.763 ± 0.008 |
+| Uyarlamalı ağırlık (entropi) | 0.828 ± 0.025 | 0.882 ± 0.014 | 0.684 ± 0.018 | 0.763 ± 0.008 |
 | Yığınlama (lojistik regresyon) | 0.833 ± 0.013 | 0.879 ± 0.007 | 0.639 ± 0.012 | 0.730 ± 0.013 |
 
 - **Füzyon, dev'de seçilen en iyi tek modelden anlamlı şekilde iyi:** basit ortalama CrisisMMD'de 5/5 tohumda (makro ve ağırlıklı F1),
   MVSA'da 4/5 tohumda anlamlı (tohum başına küme bootstrap'ı, %95 GA). Kazanç CrisisMMD'de bütün sınıflarda görülüyor ve
   kopyasız test alt kümesinde de korunuyor (0.731 → 0.819).
-- **Basit kurallar yeterli:** dev'de ayarlanan ağırlık, örneğe göre uyarlanır ağırlık ve yığınlama basit ortalamayı geçemiyor;
+- **Basit kurallar yeterli:** dev'de ayarlanan ağırlık, örneğe göre uyarlamalı ağırlık ve yığınlama basit ortalamayı geçemiyor;
   yığınlama MVSA'nın küçük dev setinde aşırı uyuyor. Çarpım CrisisMMD'de sayısal olarak en yüksek ama dev'e göre seçilmediği için
   üstünlük iddia edilmiyor.
 - **Tamamlayıcılık:** CrisisMMD'de iki model test örneklerinin %26'sında farklı tahmin ediyor; en az birinin doğru olduğu oran %94.6.
@@ -177,7 +196,7 @@ CrisisMMD'de altyapı hasarı (0.46) ve diğer faydalı bilgi (0.47) kararların
 
 **Tutarlılık kontrolleri (tanım gereği beklenen, bağımsız kanıt değil).** İki oyunculu kesin Shapley'de
 φ_metin − φ_görüntü = v_metin − v_görüntü, yani baskın kaynak seçilen sınıfa daha yüksek olasılık veren modeldir ve tabandan bağımsızdır:
-- Baskın kaynak üç farklı tabanda (sınıf öncülü, düzgün, ortalama tahmin) %100 aynı; payların sıralaması da neredeyse aynı (Spearman ≥ 0.97).
+- Baskın kaynak üç farklı tabanda (sınıf öncülü, düzgün, ortalama tahmin) %100 aynı; payların sıralaması da neredeyse aynı (Spearman CrisisMMD'de ≥ 0.99, MVSA'da ≥ 0.95).
 - Baskın kaynak tabanla değiştirilince karar CrisisMMD'de %24, MVSA'da %34 oranında değişiyor; diğer kaynak değiştirilince %0.4 ve %4.
 - Yalnız bir modelin doğru olduğu ve füzyonun doğru karar verdiği örneklerde açıklama doğru modeli ~%100 gösteriyor.
 
@@ -205,24 +224,24 @@ sınıflandırıcıya veriliyor (doğrusal ya da 512 gizli birimli MLP). Geç f�
 
 ## Karar destek arayüzü
 
-Ek paket gerektirmez (Python standart kütüphanesi ile çalışan yerel bir sunucu):
+Sunucu Python'un standart kütüphanesiyle yazılmıştır, ayrı bir web çatısı gerektirmez; modeller PyTorch ile çalışır (`requirements.txt`):
 
 ```bash
 python -m arayuz.sunucu        # → http://127.0.0.1:8765
 ```
 
-- **Test örnekleri**: CrisisMMD ve MVSA-Single test kümesini gezme. Her örnekte görüntü, metin, gerçek etiket, iki modelin ve füzyonun sınıf olasılıkları, metin ve görüntünün Shapley katkısı ve kararı özetleyen bir cümle gösterilir. "Modeller farklı sınıf tahmin etmiş", "bir model yanılmış, füzyon doğru karar vermiş", "füzyon yanlış" filtreleri vardır. Olasılıklar tezde raporlanan modellerin (tohum 0) kayıtlı test çıktılarıdır; ek eğitim gerekmez.
+- **Test örnekleri**: CrisisMMD ve MVSA-Single test kümesini gezme. Her örnekte görüntü, metin, gerçek etiket, iki modelin ve füzyonun sınıf olasılıkları, metin ve görüntünün Shapley katkısı ve kararı özetleyen bir cümle gösterilir. "Modeller farklı sınıf tahmin etmiş", "bir model yanılmış, füzyon doğru karar vermiş", "füzyon yanlış" filtreleri vardır. Olasılıklar raporda sunulan modellerin (tohum 0) kayıtlı test çıktılarıdır; ek eğitim gerekmez.
 - **Yeni örnek**: girilen metin ve/veya görüntü için canlı tahmin ve açıklama. Tek kaynak girilirse karar o kaynaktan verilir (geç füzyonun eksik kaynağa dayanıklılığı). Önce modeller kaydedilmelidir (tohum 0, ana sistemle aynı ayarlar; CrisisMMD ~25 dk, MVSA ~25 dk):
 
 ```bash
 python -m arayuz.modelleri_hazirla      # checkpoints/arayuz/<veri>/
 ```
 
-Yeniden eğitilen canlı modeller tezdeki tohum 0 modelleriyle aynı ayarlara sahiptir ama GPU (MPS) tam tekrarlanabilir olmadığı için skorları biraz farklıdır (test makro F1, metin: CrisisMMD 0,725 / tezde 0,717, MVSA 0,682 / tezde 0,642; görüntü: 0,746 ve 0,620). Değerler `checkpoints/arayuz/<veri>/bilgi.json` dosyasındadır.
+Yeniden eğitilen canlı modeller rapordaki tohum 0 modelleriyle aynı ayarlara sahiptir ama GPU (MPS) tam tekrarlanabilir olmadığı için skorları biraz farklıdır (test makro F1, metin: CrisisMMD 0,725 / raporda 0,717, MVSA 0,682 / raporda 0,642; görüntü: 0,746 ve 0,620). Değerler `checkpoints/arayuz/<veri>/bilgi.json` dosyasındadır.
 
 Sunucu yalnızca bu bilgisayardan (127.0.0.1) erişilebilir; girilen veriler dışarı gönderilmez.
 
-Belirli bir örnek doğrudan adresle açılabilir: `?v=crisismmd&f=kurtarma&i=79` (v: veri seti, f: filtre — `celiski`, `kurtarma`, `yanlis`; i: test örneği sırası; `?sekme=yeni` yeni örnek sekmesini açar). Tezdeki Şekil 4.5 bu adresten alınmıştır.
+Belirli bir örnek doğrudan adresle açılabilir: `?v=crisismmd&f=kurtarma&i=79` (v: veri seti, f: filtre — `celiski`, `kurtarma`, `yanlis`; i: test örneği sırası; `?sekme=yeni` yeni örnek sekmesini açar). Rapordaki Şekil 4.5 bu adresten alınmıştır.
 
 ## Literatürle karşılaştırma
 
@@ -266,8 +285,8 @@ CrisisMMD humanitarian (8 sınıf, çok dengesiz); iki modelde de sınıf ağır
 | Metin (DistilBERT) | 0.54 | 0.355 |
 | Füzyon: ağırlıklı ortalama (metin 0.45) | 0.592 | 0.403 |
 | Füzyon: basit ortalama | 0.589 | 0.405 |
-| **Füzyon: uyarlanır ağırlık, entropi (dev'de en iyi)** | **0.586** | **0.404** |
-| Füzyon: uyarlanır ağırlık, en yüksek olasılık | 0.591 | 0.408 |
+| **Füzyon: uyarlamalı ağırlık, entropi (dev'de en iyi)** | **0.586** | **0.404** |
+| Füzyon: uyarlamalı ağırlık, en yüksek olasılık | 0.591 | 0.408 |
 | Füzyon: çarpım | 0.593 | 0.389 |
 | Füzyon: lojistik regresyon | 0.496 | 0.376 |
 
@@ -278,7 +297,7 @@ Bu kazanç **anlamlı** (bootstrap %95 güven aralığı: +0.021 ile +0.075 aras
 
 **Çelişen kaynaklar:** Test örneklerinin %59'unda metin ve görüntü farklı sınıf tahmin ediyor.
 Yalnızca bir kaynağın haklı olduğu çelişkilerde füzyon doğru kaynağı %64 oranında seçiyor (tek başına metin %54).
-Her örnekte daha emin olan kaynağa daha çok ağırlık veren **uyarlanır ağırlıklandırma**, sabit ağırlıklı ortalamadan
+Her örnekte daha emin olan kaynağa daha çok ağırlık veren **uyarlamalı ağırlıklandırma**, sabit ağırlıklı ortalamadan
 anlamlı şekilde daha iyi değil (fark güven aralıkları 0'ı içeriyor). Sebebi kalibrasyon değil: temperature scaling ile bulunan sıcaklıklar 1'e çok yakın (metin 1.08, görüntü 0.96), yani modeller zaten
 makul ölçüde kalibre (test ECE: metin 0.089 → 0.064, görüntü ~0.04). Kalibrasyondan sonra da füzyon sonuçları değişmiyor (makro F1 ~0.40–0.41).
 Asıl açıklama: çelişkide daha emin olan model ancak %62 oranında haklı, ve olasılıkların ortalamasını almak zaten
@@ -302,10 +321,10 @@ tabakalı %80/%10/%10 bölünme. Aynı hat hiçbir değişiklik yapılmadan uygu
 | Metin (DistilBERT) | 0.690 | 0.560 |
 | **Füzyon: ağırlıklı ortalama (metin 0.60)** | **0.724** | **0.609** |
 | Füzyon: basit ortalama | 0.715 | 0.608 |
-| Füzyon: uyarlanır, en yüksek olasılık | 0.710 | 0.600 |
-| Füzyon: uyarlanır, entropi | 0.706 | 0.598 |
+| Füzyon: uyarlamalı, en yüksek olasılık | 0.710 | 0.600 |
+| Füzyon: uyarlamalı, entropi | 0.706 | 0.598 |
 
-- Füzyonun metne göre kazancı **anlamlı** (%95 GA: +0.017 ile +0.084). Uyarlanır ağırlık yine ağırlıklı ortalamadan farklı değil → CrisisMMD bulgusu tekrar ediyor.
+- Füzyonun metne göre kazancı **anlamlı** (%95 GA: +0.017 ile +0.084). Uyarlamalı ağırlık yine ağırlıklı ortalamadan farklı değil → CrisisMMD bulgusu tekrar ediyor.
 - Tahmin çelişkisi test örneklerinin %39'unda; tek kaynak haklıyken füzyon doğru kaynağı %72.6 seçiyor (tek başına metin %63.7).
 - **Açıklamanın sadakat testi (insan etiketiyle):** doğru kararlarda ortak etiket metinden geldiğinde ortalama metin payı **0.90**,
   görselden geldiğinde **0.54**, ikisi aynıyken 0.76. Fark anlamlı (Mann-Whitney p = 1.3e-6) → Shapley açıklaması kararı taşıyan kaynağı izliyor.
