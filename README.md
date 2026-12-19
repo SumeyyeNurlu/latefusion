@@ -332,11 +332,3 @@ tabakalı %80/%10/%10 bölünme. Aynı hat hiçbir değişiklik yapılmadan uygu
 ### AIDER
 
 AIDER (4 sınıf): test doğruluk 0.949, makro F1 0.948.
-
-## Birlikte çalışma kuralları
-
-- Tek branch kullanıyoruz: herkes doğrudan `main`'de çalışıyor.
-- Çalışmaya başlamadan önce: `git pull`
-- **Aynı notebook'u aynı anda düzenlemeyin.** Notebook dosyalarındaki git çakışmalarını çözmek çok zor. Kim hangi notebook'ta çalışıyor, önceden konuşun.
-- Bitirince hemen commit + push yapın, bekletmeyin.
-- Veri, model ağırlığı ve `outputs/` dosyalarını commit'lemeyin (zaten `.gitignore`'da).
